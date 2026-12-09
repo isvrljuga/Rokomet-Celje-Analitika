@@ -11,6 +11,7 @@ Iz vsakega PDF-ja statistike prebere za obe ekipi:
 
 Uporaba:
   python3 tools/ehf_stat.py ehf-pdf ehf-benchmark.json
+  python3 tools/ehf_stat.py ehf-euro-pdf ehf-euro-benchmark.json --krog "Final Tournament" --ime "EHF EURO Women"
 Prva mapa je mapa, ki jo napolni tools/ehf_pdf.py (PDF-ji in tekme.json).
 Potrebuje pdftotext (paket poppler-utils).
 """
@@ -232,8 +233,17 @@ def benchmark(rows):
 
 
 def main():
-    folder, out = sys.argv[1], sys.argv[2]
+    import argparse
+    ap = argparse.ArgumentParser(description='Benchmark iz statistik EHF.')
+    ap.add_argument('mapa')
+    ap.add_argument('izhod')
+    ap.add_argument('--krog', help='samo tekme, katerih krog vsebuje to besedilo (npr. "Final Tournament")')
+    ap.add_argument('--ime', default='EHF Champions League Women', help='ime tekmovanja za opis vira')
+    args = ap.parse_args()
+    folder, out = args.mapa, args.izhod
     index = json.load(open(os.path.join(folder, 'tekme.json'), encoding='utf-8'))
+    if args.krog:
+        index = [m for m in index if args.krog.lower() in (m.get('krog') or '').lower()]
     rows, bad = [], []
     for m in index:
         pdf = os.path.join(folder, m['statistika'])
@@ -252,7 +262,8 @@ def main():
                              home=me == m['domaci'], **side))
     season = next((m.get('sezona') for m in index if m.get('sezona')), '')
     result = {
-        'source': f'EHF Champions League Women {season}, Online Statistics (statistics.eurohandball.com)',
+        'source': f'{args.ime} {season}, Online Statistics (statistics.eurohandball.com)',
+        'competition': args.ime,
         'season': season,
         'last_match': max((r['date'] for r in rows), default=None),
         'matches': len({r['matchID'] for r in rows}),

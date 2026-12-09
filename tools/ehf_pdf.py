@@ -1,4 +1,4 @@
-"""Prenos PDF-jev vseh odigranih tekem EHF Lige prvakinj (ženske) za aktualno sezono.
+"""Prenos PDF-jev vseh odigranih tekem EHF Lige prvakinj ali evropskega prvenstva (ženske) za aktualno sezono.
 
 Za vsako odigrano tekmo prenese:
   - statistiko (Online Statistics, ~13 strani: streli po pozicijah, igralke, golmanke, potek),
@@ -9,9 +9,10 @@ Uporaba:
   python3 tools/ehf_pdf.py                  # aktualna sezona v mapo ehf-pdf/
   python3 tools/ehf_pdf.py --mapa D:/EHF    # druga mapa
   python3 tools/ehf_pdf.py --samo-statistika
+  python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf   # evropsko prvenstvo
 
 Potrebuje samo Python 3 (brez dodatnih paketov) in dostop do:
-ehfcl.eurohandball.com in statistics.eurohandball.com.
+ehfcl.eurohandball.com (ali ehfeuro.eurohandball.com) in statistics.eurohandball.com.
 """
 import argparse
 import json
@@ -21,11 +22,15 @@ import time
 import unicodedata
 import urllib.request
 
-API = 'https://ehfcl.eurohandball.com/umbraco/api/competitionmatchesapi/'
+# Tekmovanja: strani tekem na EHF imajo za oba enako zgradbo, razlikujeta se v domeni.
+TEKMOVANJA = {
+    'cl': ('https://ehfcl.eurohandball.com', 'Liga prvakinj'),
+    'euro': ('https://ehfeuro.eurohandball.com', 'EHF EURO ženske'),
+}
+BASE = TEKMOVANJA['cl'][0]
 # Rezervni vrednosti za sezono 2026-27; običajno ju skripta sama prebere s strani tekem aktualne sezone.
 CONTENT_ID = '138737'
 COMPETITION_ID = 'UnyDApFpvo3oNBJc9fnoag'
-SEASON_URL = 'https://ehfcl.eurohandball.com/women/'
 STAT_URL = 'https://statistics.eurohandball.com/reports/report-rshsa.ashx?typ=hsa2&m={id}'
 REPORT_URL = 'https://statistics.eurohandball.com/reports/?m={id}'
 HEADERS = {'User-Agent': 'Mozilla/5.0 (rokomet-analitika)'}
@@ -50,7 +55,7 @@ def get(url, binary=False, tries=5):
 def current_season():
     """Poišče aktualno sezono (npr. 2026-27) in ID-ja tekmovanja na strani tekem EHF."""
     try:
-        req = urllib.request.Request(SEASON_URL, headers=HEADERS)
+        req = urllib.request.Request(BASE + '/women/', headers=HEADERS)
         with urllib.request.urlopen(req, timeout=60) as r:
             season_url = r.geturl()
         req = urllib.request.Request(season_url.rstrip('/') + '/matches/', headers=HEADERS)
@@ -58,7 +63,7 @@ def current_season():
             html = r.read().decode('utf-8', 'replace')
         cid = re.search(r'data-currentcontentid="(\d+)"', html).group(1)
         comp = re.search(r'data-competition-id="([^"]+)"', html).group(1)
-        season = re.search(r'/women/(\d{4}-\d{2})/', season_url)
+        season = re.search(r'/women/(\d{4}(?:-\d{2})?)/', season_url)
         return cid, comp, season.group(1) if season else ''
     except (OSError, AttributeError) as e:
         print(f'  ! sezone ni bilo mogoče prebrati ({e}), uporabim 2026-27')
@@ -67,8 +72,9 @@ def current_season():
 
 def all_matches(content_id, competition_id):
     """Vse tekme sezone: začetni seznam, nato listanje nazaj po odigranih tekmah."""
+    api = BASE + '/umbraco/api/competitionmatchesapi/'
     q = f'contentId={content_id}&competitionId={competition_id}'
-    batch = get(f'{API}GetInitMatches?{q}')['matches']
+    batch = get(f'{api}GetInitMatches?{q}')['matches']
     seen = {}
     while batch:
         new = [m for m in batch if m['matchID'] not in seen]
@@ -79,7 +85,7 @@ def all_matches(content_id, competition_id):
         past = [m for m in batch if m['isFinished']]
         if not past:
             break
-        batch = get(f"{API}GetMatches?{q}&matchId={past[-1]['matchID']}&futureMatches=false")['matches']
+        batch = get(f"{api}GetMatches?{q}&matchId={past[-1]['matchID']}&futureMatches=false")['matches']
     return sorted(seen.values(), key=lambda m: m['venue']['date']['utc'])
 
 
@@ -91,10 +97,13 @@ def slug(s):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--mapa', default='ehf-pdf', help='kam shraniti PDF-je (privzeto ehf-pdf)')
+    ap.add_argument('--tekmovanje', choices=sorted(TEKMOVANJA), default='cl', help='cl = Liga prvakinj (privzeto), euro = evropsko prvenstvo')
     ap.add_argument('--samo-statistika', action='store_true', help='brez zapisnikov tekem')
     a = ap.parse_args()
     os.makedirs(a.mapa, exist_ok=True)
 
+    global BASE
+    BASE = TEKMOVANJA[a.tekmovanje][0]
     content_id, competition_id, season = current_season()
     matches = [m for m in all_matches(content_id, competition_id) if m['isFinished']]
     print(f'Sezona {season}, odigranih tekem: {len(matches)}')

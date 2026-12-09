@@ -144,13 +144,18 @@ function anPearson(rows,k){
   return sx&&sy?anR(sxy/(sx*sy),2):null;
 }
 
-// ---------- Liga prvakinj (EHF) ----------
-// ehf-benchmark.json pripravi tools/ehf_stat.py (na GitHubu se samodejno posodobi vsak ponedeljek).
-let AN_EHF=null,anEhfTried=false;
-function anLoadEhf(){if(anEhfTried)return;anEhfTried=true;fetch('ehf-benchmark.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.benchmark){AN_EHF=d;if(view==='adash'&&!gameId)renderGameDash()}}).catch(()=>{})}
+// ---------- Benchmark EHF: Liga prvakinj ali EURO ----------
+// Datoteke pripravi tools/ehf_stat.py (na GitHubu se samodejno posodobijo vsak ponedeljek).
+const AN_EHF_SRC={cl:{file:'ehf-benchmark.json',name:'Liga prvakinj',short:'LP'},euro:{file:'ehf-euro-benchmark.json',name:'EHF EURO',short:'EURO'}};
+let AN_EHF={},anEhfTried=false,anEhfSel='cl';
+function anLoadEhf(){if(anEhfTried)return;anEhfTried=true;for(const [k,s] of Object.entries(AN_EHF_SRC))fetch(s.file,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.benchmark){AN_EHF[k]=d;if(view==='adash'&&!gameId)renderGameDash()}}).catch(()=>{})}
 function anEhfPanel(rows,pos){
-  if(!AN_EHF)return `<div class="panel"><h2>Primerjava z Ligo prvakinj (EHF)</h2><p class="muted">Podatki Lige prvakinj se nalagajo …</p></div>`;
-  const B=AN_EHF.benchmark,pg=B.per_game,n=rows.length,S=k=>dbSum(rows.map(r=>r[k])),E=k=>dbSum(rows.map(r=>r.ehf[k]));
+  const avail=Object.keys(AN_EHF_SRC).filter(k=>AN_EHF[k]);
+  if(!avail.length)return `<div class="panel"><h2>Primerjava z benchmarkom EHF</h2><p class="muted">Podatki EHF se nalagajo …</p></div>`;
+  if(!AN_EHF[anEhfSel])anEhfSel=avail[0];
+  const D=AN_EHF[anEhfSel],src=AN_EHF_SRC[anEhfSel],NAME=`${src.name} ${D.season||''}`.trim(),SH=src.short;
+  const chips=`<div class="db-chips" role="group" aria-label="Benchmark">${avail.map(k=>`<button class="${k===anEhfSel?'active':''}" data-an-ehf="${k}">${esc(AN_EHF_SRC[k].name)} ${esc(AN_EHF[k].season||'')}</button>`).join('')}</div>`;
+  const B=D.benchmark,pg=B.per_game,n=rows.length,S=k=>dbSum(rows.map(r=>r[k])),E=k=>dbSum(rows.map(r=>r.ehf[k]));
   const avg=v=>anR(v/n),pct=(a,b)=>b?anR(100*a/b):null,out=B.shot_outcomes||{};
   const gf=S('goals_shots'),ga=S('goals_against_shots'),sf=S('shots_for'),sa=S('shots_against');
   // [oznaka, Celje, nasprotnice, Liga prvakinj, enota, višje je boljše za Celje?]
@@ -171,20 +176,23 @@ function anEhfPanel(rows,pos){
   ];
   const fmtV=(v,u)=>v==null?'—':u==='%'?anPctS(v):dbF(v);
   const diff=(c,l,u,up)=>{if(c==null||l==null)return '';const d=anR(c-l);const cls=up==null?'':(up?d:-d)>0.05?'an-pos':(up?d:-d)<-0.05?'an-neg':'';return `<span class="${cls}">${anSigned(d)}${u==='%'?' t. o.':''}</span>`};
-  // Pozicije: EHF letos ne loči prodorov in protinapadov, zato jih pri Celju prištejemo k 6 m.
-  const grp=[['7M','7 m',['7']],['6M','6 m (s prodori in protinapadi)',['6','PD','PT']],['9M','9 m',['9']],['Wing','Krilo',['K']]];
+  // Pozicije: če tekmovanje ne loči prodorov in protinapadov (Liga prvakinj 2026-27), jih pri Celju prištejemo k 6 m.
+  const split=((B.positions.BT||{}).shots||0)>0;
+  const grp=split?[['7M','7 m',['7']],['6M','6 m',['6']],['9M','9 m',['9']],['Wing','Krilo',['K']],['BT','Prodor',['PD']],['FB','Protinapad',['PT']]]
+    :[['7M','7 m',['7']],['6M','6 m (s prodori in protinapadi)',['6','PD','PT']],['9M','9 m',['9']],['Wing','Krilo',['K']]];
   const ps=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).shots)),pg_=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).goals)),os=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).opp_shots)),og=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).opp_goals));
   const cT=dbSum(grp.map(x=>ps(x[2]))),oT=dbSum(grp.map(x=>os(x[2])));
   const sv=p=>dbSum(rows.map(r=>dbSum(p.map(k=>r.pos[k].osaves))));
-  const ehfOnly=[['Goli v premoči',pg.powerplay_goals],['Goli v podštevilnosti',pg.shorthanded_goals],['Najdaljša serija golov',pg.best_run],['Rumeni kartoni',pg.yellow],['Rdeči kartoni',pg.red],['Time-outi',pg.timeouts]];
-  return `<div class="panel"><div class="panel-head"><h2>Primerjava z Ligo prvakinj (EHF)</h2><span class="tag">${esc(AN_EHF.matches)} tekem · stanje ${esc(dbDate(AN_EHF.last_match||''))}</span></div>
-    <p class="muted db-note">Povprečje ene ekipe na tekmo v Ligi prvakinj ${esc(AN_EHF.season||'')} (uradna statistika EHF) ob povprečju ${esc(teamLabel())} in njihovih nasprotnic. Razlika je Celje − Liga prvakinj; zeleno je bolje za Celje.</p>
-    <div class="tablescroll"><table class="table db-table"><thead><tr><th>Kazalnik</th><th>Celje</th><th>Nasprotnice</th><th>Liga prvakinj</th><th>Razlika Celje</th></tr></thead><tbody>${R.map(([l,c,o,lp,u,up])=>`<tr><td>${l}</td><td><b>${fmtV(c,u)}</b></td><td>${fmtV(o,u)}</td><td>${fmtV(lp,u)}</td><td>${diff(c,lp,u,up)}</td></tr>`).join('')}</tbody></table></div>
+  const ehfOnly=[['Goli v premoči',pg.powerplay_goals],['Goli v podštevilnosti',pg.shorthanded_goals],['Najdaljša serija golov',pg.best_run],['Rumeni kartoni',pg.yellow],['Rdeči kartoni',pg.red],['Time-outi',pg.timeouts||null]];
+  return `<div class="panel"><div class="panel-head"><h2>Primerjava z benchmarkom EHF</h2><span class="tag">${esc(D.matches)} tekem · stanje ${esc(dbDate(D.last_match||''))}</span></div>
+    ${chips}
+    <p class="muted db-note">Povprečje ene ekipe na tekmo: ${esc(NAME)} (uradna statistika EHF) ob povprečju ${esc(teamLabel())} in njihovih nasprotnic. Razlika je Celje − ${esc(SH)}; zeleno je bolje za Celje.</p>
+    <div class="tablescroll"><table class="table db-table"><thead><tr><th>Kazalnik</th><th>Celje</th><th>Nasprotnice</th><th>${esc(SH)}</th><th>Razlika Celje</th></tr></thead><tbody>${R.map(([l,c,o,lp,u,up])=>`<tr><td>${l}</td><td><b>${fmtV(c,u)}</b></td><td>${fmtV(o,u)}</td><td>${fmtV(lp,u)}</td><td>${diff(c,lp,u,up)}</td></tr>`).join('')}</tbody></table></div>
     <h2 style="margin-top:18px">Streli po pozicijah</h2>
-    <div class="tablescroll"><table class="table db-table"><thead><tr><th>Pozicija</th><th>Delež strelov Celje</th><th>Nasprotnice</th><th>Liga prvakinj</th><th>Uspešnost Celje</th><th>Nasprotnice</th><th>Liga prvakinj</th><th>Obrambe naših golmank</th><th>Golmanke LP</th></tr></thead><tbody>${grp.map(([k,l,p])=>{const b=B.positions[k]||{},gk=B.gk_positions[k]||{};return `<tr><td>${l}</td><td><b>${anPctS(pct(ps(p),cT))}</b></td><td>${anPctS(pct(os(p),oT))}</td><td>${anPctS(b.shot_share)}</td><td><b>${anPctS(pct(pg_(p),ps(p)))}</b></td><td>${anPctS(pct(og(p),os(p)))}</td><td>${anPctS(b.goal_pct)}</td><td><b>${anPctS(pct(sv(p),sv(p)+og(p)))}</b></td><td>${anPctS(gk.save_pct)}</td></tr>`}).join('')}</tbody></table></div>
-    <p class="muted db-note">EHF v letošnji statistiki ne beleži prodorov in protinapadov posebej (prišteti so k 6 m), zato so pri Celju in nasprotnicah prav tako prišteti k 6 m. Obrambe golmank so od strelov v okvir (obrambe + goli), kot pri EHF.</p>
-    <div class="db-grid2" style="margin-top:12px"><div><h2>Izid strelov v Ligi prvakinj</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Izid</th><th>Na tekmo</th><th>Delež</th></tr></thead><tbody>${[['goals','Gol'],['saves','Obramba'],['missed','Mimo'],['posts','Vratnica'],['blocked','Blokiran']].map(([k,l])=>out[k]?`<tr><td>${l}</td><td>${dbF(out[k].per_game)}</td><td>${anPctS(out[k].share)}</td></tr>`:'').join('')}<tr><td>Celje: mimo + vratnica + blok</td><td>${dbF(avg(E('missed')))}</td><td>${anPctS(pct(E('missed'),sf))}</td></tr></tbody></table></div></div>
-    <div><h2>Samo v statistiki EHF</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Kazalnik</th><th>Liga prvakinj na tekmo</th></tr></thead><tbody>${ehfOnly.map(([l,v])=>`<tr><td>${l}</td><td>${v==null?'—':dbF(v)}</td></tr>`).join('')}</tbody></table></div><p class="muted db-note">Teh podatkov aplikacija ne beleži. Prekrškov (razen 7 m in izključitev) EHF ne objavlja.</p></div></div>
+    <div class="tablescroll"><table class="table db-table"><thead><tr><th>Pozicija</th><th>Delež strelov Celje</th><th>Nasprotnice</th><th>${esc(SH)}</th><th>Uspešnost Celje</th><th>Nasprotnice</th><th>${esc(SH)}</th><th>Obrambe naših golmank</th><th>Golmanke ${esc(SH)}</th></tr></thead><tbody>${grp.map(([k,l,p])=>{const b=B.positions[k]||{},gk=B.gk_positions[k]||{};return `<tr><td>${l}</td><td><b>${anPctS(pct(ps(p),cT))}</b></td><td>${anPctS(pct(os(p),oT))}</td><td>${anPctS(b.shot_share)}</td><td><b>${anPctS(pct(pg_(p),ps(p)))}</b></td><td>${anPctS(pct(og(p),os(p)))}</td><td>${anPctS(b.goal_pct)}</td><td><b>${anPctS(pct(sv(p),sv(p)+og(p)))}</b></td><td>${anPctS(gk.save_pct)}</td></tr>`}).join('')}</tbody></table></div>
+    <p class="muted db-note">${split?'Vseh šest pozicij je primerljivih.':'EHF v tem tekmovanju ne beleži prodorov in protinapadov posebej (prišteti so k 6 m), zato so pri Celju in nasprotnicah prav tako prišteti k 6 m.'} Obrambe golmank so od strelov v okvir (obrambe + goli), kot pri EHF.</p>
+    <div class="db-grid2" style="margin-top:12px"><div><h2>Izid strelov: ${esc(SH)}</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Izid</th><th>Na tekmo</th><th>Delež</th></tr></thead><tbody>${[['goals','Gol'],['saves','Obramba'],['missed','Mimo'],['posts','Vratnica'],['blocked','Blokiran']].map(([k,l])=>out[k]?`<tr><td>${l}</td><td>${dbF(out[k].per_game)}</td><td>${anPctS(out[k].share)}</td></tr>`:'').join('')}<tr><td>Celje: mimo + vratnica + blok</td><td>${dbF(avg(E('missed')))}</td><td>${anPctS(pct(E('missed'),sf))}</td></tr></tbody></table></div></div>
+    <div><h2>Samo v statistiki EHF</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Kazalnik</th><th>${esc(SH)} na tekmo</th></tr></thead><tbody>${ehfOnly.map(([l,v])=>`<tr><td>${l}</td><td>${v==null?'—':dbF(v)}</td></tr>`).join('')}</tbody></table></div><p class="muted db-note">Teh podatkov aplikacija ne beleži. Prekrškov (razen 7 m in izključitev) EHF ne objavlja.</p></div></div>
   </div>`;
 }
 
@@ -265,11 +273,12 @@ function renderGameDash(){
     <dt>Skupaj ±</dt><dd>(goli − xG) + (xG nasprotnic − prejeti). Pozitivno pomeni boljšo tekmo, kot bi napovedali streli.</dd>
     <dt>Benchmark</dt><dd>All Teams Overview. Članice in ostale ekipe: slika za članice. Mladinke in kadetinje: seštevek dveh slik za mladinke. Protinapad = Fast Break, prodor = Break Through.</dd>
     <dt>Delež strelov</dt><dd>Streli s pozicije / vsi streli s šestih pozicij. Benchmark: enako iz števila strelov na slikah All Teams Overview.</dd>
-    <dt>Liga prvakinj</dt><dd>Povprečje ene ekipe na tekmo iz uradnih statistik EHF vseh odigranih tekem Lige prvakinj. Na GitHubu se samodejno posodobi vsak ponedeljek (tools/ehf_pdf.py in tools/ehf_stat.py).</dd>
+    <dt>Benchmark EHF</dt><dd>Povprečje ene ekipe na tekmo iz uradnih statistik EHF: Liga prvakinj (vse odigrane tekme) ali EHF EURO (zaključni turnir). Na GitHubu se samodejno posodobi vsak ponedeljek (tools/ehf_pdf.py in tools/ehf_stat.py).</dd>
     <dt>Korelacija</dt><dd>Pearsonov koeficient med dejavnikom in razliko v golih. Ne pove, kaj je vzrok.</dd>
     <dt>Goli</dt><dd>Izid in razlika sta iz končnega rezultata tekme; goli iz strelov (pri xG) so seštevek zapisanih strelov.</dd>
   </dl></details>`;
   root.querySelectorAll('[data-an-game]').forEach(b=>b.addEventListener('click',()=>{anGameId=b.dataset.anGame;renderGameDash();root.querySelector('.an-svg')?.scrollIntoView?.({block:'center',behavior:'smooth'})}));
+  root.querySelectorAll('[data-an-ehf]').forEach(b=>b.addEventListener('click',()=>{anEhfSel=b.dataset.anEhf;renderGameDash()}));
   root.querySelectorAll('[data-an-factor]').forEach(b=>b.addEventListener('click',()=>{anFactor=b.dataset.anFactor;renderGameDash()}));
 }
 
