@@ -39,4 +39,6 @@ Zavihek »Analiza tekem« primerja Celje in njihove nasprotnice s povprečjem ek
 - `tools/ehf_stat.py ehf-pdf ehf-benchmark.json` iz statistik prebere pregled tekme, izid strelov, strele in obrambe po pozicijah, asistence, ukradene žoge in bloke ter izračuna povprečja.
 - GitHub Action `EHF benchmark` (`.github/workflows/ehf-benchmark.yml`) to naredi vsak ponedeljek in posodobljen `ehf-benchmark.json` shrani v `main`. Ročno: Actions → EHF benchmark → Run workflow. Vsi PDF-ji so pri zagonu na voljo kot artifact za prenos (30 dni).
 
-EHF v sezoni 2026-27 ne beleži prodorov in protinapadov posebej (prišteti so k 6 m) in ne objavlja prekrškov razen 7 m in izključitev.
+Evropsko prvenstvo: `python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf` in `python3 tools/ehf_stat.py ehf-euro-pdf ehf-euro-benchmark.json --krog "Final Tournament" --ime "EHF EURO Women"` (samo zaključni turnir). V zavihku Analiza tekem se med benchmarkoma izbira z gumboma.
+
+Liga prvakinj v sezoni 2026-27 ne beleži prodorov in protinapadov posebej (prišteti so k 6 m) in ne objavlja prekrškov razen 7 m in izključitev.

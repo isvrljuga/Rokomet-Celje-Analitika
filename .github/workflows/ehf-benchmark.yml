@@ -1,5 +1,5 @@
-# Vsak ponedeljek prenese nove statistike tekem EHF Lige prvakinj, preračuna benchmark
-# (ehf-benchmark.json, ki ga bere zavihek Analiza tekem) in ga shrani v main.
+# Vsak ponedeljek prenese nove statistike tekem EHF Lige prvakinj in evropskega prvenstva, preračuna
+# benchmarka (ehf-benchmark.json, ehf-euro-benchmark.json; bere ju zavihek Analiza tekem) in ju shrani v main.
 # Ročni zagon: GitHub → Actions → "EHF benchmark" → Run workflow.
 name: EHF benchmark
 
@@ -39,15 +39,28 @@ jobs:
       - name: Izračun benchmarka
         run: python3 tools/ehf_stat.py ehf-pdf ehf-benchmark.json
 
+      # Evropsko prvenstvo (ženske): samo zaključni turnir, brez kvalifikacij.
+      - name: Predpomnilnik PDF-jev EURO
+        uses: actions/cache@v4
+        with:
+          path: ehf-euro-pdf
+          key: ehf-euro-pdf-${{ github.run_id }}
+          restore-keys: ehf-euro-pdf-
+
+      - name: Prenos in benchmark EURO
+        run: |
+          python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --samo-statistika
+          python3 tools/ehf_stat.py ehf-euro-pdf ehf-euro-benchmark.json --krog "Final Tournament" --ime "EHF EURO Women"
+
       - name: Shrani v repozitorij
         run: |
-          if git diff --quiet -- ehf-benchmark.json; then
+          if git diff --quiet -- ehf-benchmark.json ehf-euro-benchmark.json; then
             echo "Ni novih tekem."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ehf-benchmark.json
+          git add ehf-benchmark.json ehf-euro-benchmark.json
           git commit -m "EHF benchmark: posodobitev $(date -u +%Y-%m-%d)"
           git push
 
