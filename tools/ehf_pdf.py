@@ -2,17 +2,19 @@
 
 Za vsako odigrano tekmo prenese:
   - statistiko (Online Statistics, ~13 strani: streli po pozicijah, igralke, golmanke, potek),
-  - zapisnik tekme (Match Report, 1 stran).
+  - zapisnik tekme (Match Report, 1 stran),
+  - z --porocilo še poročilo "Match Team Statistics" (Swiss Timing, statisticsUrl tekme; EHF EURO):
+    igralni čas, prekrški, napadi in izgubljene žoge po vrstah.
 Že prenesene datoteke preskoči, zato ga lahko poganjaš večkrat (npr. po vsakem krogu).
 
 Uporaba:
   python3 tools/ehf_pdf.py                  # aktualna sezona v mapo ehf-pdf/
   python3 tools/ehf_pdf.py --mapa D:/EHF    # druga mapa
   python3 tools/ehf_pdf.py --samo-statistika
-  python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf   # evropsko prvenstvo
+  python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --porocilo   # evropsko prvenstvo
 
 Potrebuje samo Python 3 (brez dodatnih paketov) in dostop do:
-ehfcl.eurohandball.com (ali ehfeuro.eurohandball.com) in statistics.eurohandball.com.
+ehfcl.eurohandball.com (ali ehfeuro.eurohandball.com), statistics.eurohandball.com in res.ehf.eu.
 """
 import argparse
 import json
@@ -89,6 +91,24 @@ def all_matches(content_id, competition_id):
     return sorted(seen.values(), key=lambda m: m['venue']['date']['utc'])
 
 
+def statistics_url(mid, content_id):
+    """Povezava do poročila Match Team Statistics (Swiss Timing) iz podrobnosti tekme; None, če ga ni."""
+    try:
+        d = get(f'{BASE}/umbraco/api/matchdetailapi/GetMatchDetails?matchId={mid}&contentId={content_id}')
+        return (d.get('matchDetails') or {}).get('details', {}).get('statisticsUrl') or None
+    except (OSError, ValueError):
+        return None
+
+
+def stale(path, m):
+    """EHF poročilo po tekmi še popravlja: datoteko, preneseno v dveh dneh po tekmi, prenesemo znova."""
+    if not path.endswith('_porocilo.pdf'):
+        return False
+    import datetime
+    t = datetime.datetime.fromisoformat(m['venue']['date']['utc'].replace('Z', '+00:00')).timestamp()
+    return os.path.getmtime(path) < t + 2 * 86400
+
+
 def slug(s):
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
     return re.sub(r'[^A-Za-z0-9]+', '-', s).strip('-')
@@ -99,6 +119,7 @@ def main():
     ap.add_argument('--mapa', default='ehf-pdf', help='kam shraniti PDF-je (privzeto ehf-pdf)')
     ap.add_argument('--tekmovanje', choices=sorted(TEKMOVANJA), default='cl', help='cl = Liga prvakinj (privzeto), euro = evropsko prvenstvo')
     ap.add_argument('--samo-statistika', action='store_true', help='brez zapisnikov tekem')
+    ap.add_argument('--porocilo', action='store_true', help='prenesi še poročilo Match Team Statistics (statisticsUrl)')
     a = ap.parse_args()
     os.makedirs(a.mapa, exist_ok=True)
 
@@ -117,11 +138,18 @@ def main():
         if not a.samo_statistika:
             files['zapisnik'] = (REPORT_URL, f'{base}_zapisnik.pdf')
         row = dict(sezona=season, matchID=mid, datum=date, domaci=home, gostje=guest, krog=m['comp']['round']['name'])
+        if a.porocilo:
+            files['porocilo'] = (None, f'{base}_porocilo.pdf')
         for kind, (url, name) in files.items():
             path = os.path.join(a.mapa, name)
             row[kind] = name
-            if os.path.exists(path) and os.path.getsize(path) > 1000:
+            if os.path.exists(path) and os.path.getsize(path) > 1000 and not stale(path, m):
                 continue
+            if url is None:
+                url = statistics_url(mid, content_id)
+                if not url:
+                    del row[kind]
+                    continue
             data = get(url.format(id=mid), binary=True)
             if not data.startswith(b'%PDF'):
                 print(f'  ! {name}: odgovor ni PDF, preskočeno')

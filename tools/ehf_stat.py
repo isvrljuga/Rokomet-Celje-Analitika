@@ -9,6 +9,9 @@ Iz vsakega PDF-ja statistike prebere za obe ekipi:
     asistence, ukradene žoge, bloki,
   - seštevek vratark: obrambe/streli po pozicijah.
 
+Če ima tekma poleg tega poročilo "Match Team Statistics" (Swiss Timing, ključ 'porocilo' v tekme.json;
+EHF EURO), se bere to poročilo (tools/ehf_st.py): ima še prekrške, napade in izgubljene žoge po vrstah.
+
 Uporaba:
   python3 tools/ehf_stat.py ehf-pdf ehf-benchmark.json
   python3 tools/ehf_stat.py ehf-euro-pdf ehf-euro-benchmark.json --krog "Final Tournament" --ime "EHF EURO Women"
@@ -245,12 +248,16 @@ def main():
     if args.krog:
         index = [m for m in index if args.krog.lower() in (m.get('krog') or '').lower()]
     rows, bad = [], []
+    import ehf_st
+    used_st = 0
     for m in index:
-        pdf = os.path.join(folder, m['statistika'])
+        st = os.path.join(folder, m['porocilo']) if m.get('porocilo') else None
+        pdf = st if st and os.path.exists(st) else os.path.join(folder, m.get('statistika', ''))
         if not os.path.exists(pdf):
             continue
         try:
-            h, a = parse_match(pdf)
+            h, a = ehf_st.parse_match(pdf) if pdf == st else parse_match(pdf)
+            used_st += pdf == st
         except Exception as e:  # noqa: BLE001 - ena pokvarjena datoteka ne sme ustaviti vsega
             bad.append(f"{m['statistika']}: {e}")
             continue
@@ -262,7 +269,7 @@ def main():
                              home=me == m['domaci'], **side))
     season = next((m.get('sezona') for m in index if m.get('sezona')), '')
     result = {
-        'source': f'{args.ime} {season}, Online Statistics (statistics.eurohandball.com)',
+        'source': f'{args.ime} {season}, ' + ('Match Team Statistics (Swiss Timing, EHF)' if used_st and used_st == len({r["matchID"] for r in rows}) else 'Online Statistics (statistics.eurohandball.com)'),
         'competition': args.ime,
         'season': season,
         'last_match': max((r['date'] for r in rows), default=None),
