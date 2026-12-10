@@ -18,7 +18,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60   # prvi zagon prenese vsa poročila Swiss Timing (~9 s na tekmo)
     steps:
       - uses: actions/checkout@v4
 
