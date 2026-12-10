@@ -38,7 +38,10 @@ function anGameRow(g,bench){
   const is7=r=>/^7[ZOG]$/.test(r.code),oppTwo=g.imported?dbSum(d.fouls.filter(f=>f.code==='PNA'||f.code==='PNN').map(f=>f.two)):dbSum(g.events.filter(e=>e.type==='exclusion'&&e.forTeam==='opponent').map(e=>e.duration==='4'?2:1));
   const ehf={g7_shots:tot(d.rows,is7),g7_goals:tot(d.rows,r=>is7(r)&&r.code.endsWith('G')),opp_g7_shots:tot(d.opp,is7),opp_g7_goals:tot(d.opp,r=>is7(r)&&r.code.endsWith('G')),
     two_own:d.exclMin/2,two_opp:oppTwo,steals:tot(d.rows,r=>r.code==='DA'),assists_goal:tot(d.rows,r=>r.code==='AG'),
-    saved_by_opp:tot(d.rows,r=>anShot(r.code)&&r.code.endsWith('O')),missed:tot(d.rows,r=>anShot(r.code)&&r.code.endsWith('Z')),opp_missed:tot(d.opp,r=>anShot(r.code)&&r.code.endsWith('Z'))};
+    saved_by_opp:tot(d.rows,r=>anShot(r.code)&&r.code.endsWith('O')),missed:tot(d.rows,r=>anShot(r.code)&&r.code.endsWith('Z')),opp_missed:tot(d.opp,r=>anShot(r.code)&&r.code.endsWith('Z')),
+    // Prekrški: narejeni (POA, PON) in pridobljeni (PNA, PNN); 7 m iz oznake pri prekršku.
+    fouls_made:tot(d.rows,r=>r.code==='POA'||r.code==='PON'),fouls_drawn:tot(d.rows,r=>r.code==='PNA'||r.code==='PNN'),
+    seven_made:dbSum(d.fouls.filter(f=>f.code==='POA'||f.code==='PON').map(f=>f.seven)),seven_drawn:dbSum(d.fouls.filter(f=>f.code==='PNA'||f.code==='PNN').map(f=>f.seven))};
   return {g,id:g.id,label:`${dbDate(g.date)} ${g.opponent}`,opponent:g.opponent,live:!g.imported,gf:sc.h,ga:sc.a,diff:sc.h-sc.a,result,
     shots_for:sf,shots_against:sa,goals_shots:gf,goals_against_shots:ga,saves,errors,gains,assists,qf,qa,excl_min:d.exclMin,
     team_index:anR(dbSum(d.players.map(p=>playerStats(p,[g]).indexNew))),
@@ -174,6 +177,11 @@ function anEhfPanel(rows,pos){
     ['7 m – uspešnost',pct(E('g7_goals'),E('g7_shots')),pct(E('opp_g7_goals'),E('opp_g7_shots')),B.pct.g7,'%',true],
     ['Izključitve 2 min na tekmo',avg(E('two_own')),avg(E('two_opp')),pg.two_min,'',false],
   ];
+  // Prekrške ima samo poročilo Match Team Statistics (EURO): stop foul + prekršek za 7 m na ekipo in tekmo.
+  // Stolpec nasprotnic = prekrški nasprotnic (torej prekrški, ki jih je Celje pridobilo).
+  if(pg.stop_fouls!=null){const fm=anR((pg.stop_fouls||0)+(pg.fouls_7m||0),2);R.push(
+    ['Prekrški v obrambi na tekmo (POA + PON; EHF: stop foul + 7 m)',avg(E('fouls_made')),avg(E('fouls_drawn')),fm,'',null],
+    ['Povzročene 7-metrovke na tekmo',avg(E('seven_made')),avg(E('seven_drawn')),pg.fouls_7m,'',false])}
   const fmtV=(v,u)=>v==null?'—':u==='%'?anPctS(v):dbF(v);
   const diff=(c,l,u,up)=>{if(c==null||l==null)return '';const d=anR(c-l);const cls=up==null?'':(up?d:-d)>0.05?'an-pos':(up?d:-d)<-0.05?'an-neg':'';return `<span class="${cls}">${anSigned(d)}${u==='%'?' t. o.':''}</span>`};
   // Pozicije: če tekmovanje ne loči prodorov in protinapadov (Liga prvakinj 2026-27), jih pri Celju prištejemo k 6 m.
@@ -183,7 +191,7 @@ function anEhfPanel(rows,pos){
   const ps=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).shots)),pg_=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).goals)),os=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).opp_shots)),og=p=>dbSum(p.map(k=>pos.find(x=>x.p===k).opp_goals));
   const cT=dbSum(grp.map(x=>ps(x[2]))),oT=dbSum(grp.map(x=>os(x[2])));
   const sv=p=>dbSum(rows.map(r=>dbSum(p.map(k=>r.pos[k].osaves))));
-  const ehfOnly=[['Goli v premoči',pg.powerplay_goals],['Goli v podštevilnosti',pg.shorthanded_goals],['Najdaljša serija golov',pg.best_run],['Rumeni kartoni',pg.yellow],['Rdeči kartoni',pg.red],['Time-outi',pg.timeouts||null]];
+  const ehfOnly=[['Napadi',pg.attacks],['Povprečno trajanje napada (s)',pg.attack_duration_s],['Goli v premoči',pg.powerplay_goals],['Goli v podštevilnosti',pg.shorthanded_goals],['Izgubljene žoge v protinapadu',pg.turnovers_fb],['Pasivna igra',pg.passive_play],['Tehnične napake (del izgubljenih žog)',pg.technical_fouls],['Najdaljša serija golov',pg.best_run],['Rumeni kartoni',pg.yellow],['Rdeči kartoni',pg.red],['Time-outi',pg.timeouts||null]].filter(([,v])=>v!=null);
   return `<div class="panel"><div class="panel-head"><h2>Primerjava z benchmarkom EHF</h2><span class="tag">${esc(D.matches)} tekem · stanje ${esc(dbDate(D.last_match||''))}</span></div>
     ${chips}
     <p class="muted db-note">Povprečje ene ekipe na tekmo: ${esc(NAME)} (uradna statistika EHF) ob povprečju ${esc(teamLabel())} in njihovih nasprotnic. Razlika je Celje − ${esc(SH)}; zeleno je bolje za Celje.</p>
@@ -192,7 +200,7 @@ function anEhfPanel(rows,pos){
     <div class="tablescroll"><table class="table db-table"><thead><tr><th>Pozicija</th><th>Delež strelov Celje</th><th>Nasprotnice</th><th>${esc(SH)}</th><th>Uspešnost Celje</th><th>Nasprotnice</th><th>${esc(SH)}</th><th>Obrambe naših golmank</th><th>Golmanke ${esc(SH)}</th></tr></thead><tbody>${grp.map(([k,l,p])=>{const b=B.positions[k]||{},gk=B.gk_positions[k]||{};return `<tr><td>${l}</td><td><b>${anPctS(pct(ps(p),cT))}</b></td><td>${anPctS(pct(os(p),oT))}</td><td>${anPctS(b.shot_share)}</td><td><b>${anPctS(pct(pg_(p),ps(p)))}</b></td><td>${anPctS(pct(og(p),os(p)))}</td><td>${anPctS(b.goal_pct)}</td><td><b>${anPctS(pct(sv(p),sv(p)+og(p)))}</b></td><td>${anPctS(gk.save_pct)}</td></tr>`}).join('')}</tbody></table></div>
     <p class="muted db-note">${split?'Vseh šest pozicij je primerljivih.':'EHF v tem tekmovanju ne beleži prodorov in protinapadov posebej (prišteti so k 6 m), zato so pri Celju in nasprotnicah prav tako prišteti k 6 m.'} Obrambe golmank so od strelov v okvir (obrambe + goli), kot pri EHF.</p>
     <div class="db-grid2" style="margin-top:12px"><div><h2>Izid strelov: ${esc(SH)}</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Izid</th><th>Na tekmo</th><th>Delež</th></tr></thead><tbody>${[['goals','Gol'],['saves','Obramba'],['missed','Mimo'],['posts','Vratnica'],['blocked','Blokiran']].map(([k,l])=>out[k]?`<tr><td>${l}</td><td>${dbF(out[k].per_game)}</td><td>${anPctS(out[k].share)}</td></tr>`:'').join('')}<tr><td>Celje: mimo + vratnica + blok</td><td>${dbF(avg(E('missed')))}</td><td>${anPctS(pct(E('missed'),sf))}</td></tr></tbody></table></div></div>
-    <div><h2>Samo v statistiki EHF</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Kazalnik</th><th>${esc(SH)} na tekmo</th></tr></thead><tbody>${ehfOnly.map(([l,v])=>`<tr><td>${l}</td><td>${v==null?'—':dbF(v)}</td></tr>`).join('')}</tbody></table></div><p class="muted db-note">Teh podatkov aplikacija ne beleži. Prekrškov (razen 7 m in izključitev) EHF ne objavlja.</p></div></div>
+    <div><h2>Samo v statistiki EHF</h2><div class="tablescroll"><table class="table db-table"><thead><tr><th>Kazalnik</th><th>${esc(SH)} na tekmo</th></tr></thead><tbody>${ehfOnly.map(([l,v])=>`<tr><td>${l}</td><td>${v==null?'—':dbF(v)}</td></tr>`).join('')}</tbody></table></div><p class="muted db-note">Teh podatkov aplikacija ne beleži.${pg.stop_fouls!=null?'':' Prekrškov (razen 7 m in izključitev) EHF v tem tekmovanju ne objavlja.'}</p></div></div>
   </div>`;
 }
 

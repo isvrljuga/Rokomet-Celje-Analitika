@@ -39,7 +39,8 @@ jobs:
       - name: Izračun benchmarka
         run: python3 tools/ehf_stat.py ehf-pdf ehf-benchmark.json
 
-      # Evropsko prvenstvo (ženske): samo zaključni turnir, brez kvalifikacij.
+      # Evropsko prvenstvo (ženske): samo zaključni turnir, brez kvalifikacij. Bere se poročilo
+      # Match Team Statistics (Swiss Timing), ki ima še prekrške, napade in izgubljene žoge po vrstah.
       - name: Predpomnilnik PDF-jev EURO
         uses: actions/cache@v4
         with:
@@ -49,7 +50,7 @@ jobs:
 
       - name: Prenos in benchmark EURO
         run: |
-          python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --samo-statistika
+          python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --samo-statistika --porocilo
           python3 tools/ehf_stat.py ehf-euro-pdf ehf-euro-benchmark.json --krog "Final Tournament" --ime "EHF EURO Women"
 
       - name: Shrani v repozitorij
