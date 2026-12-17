@@ -12,6 +12,7 @@ Uporaba:
   python3 tools/ehf_pdf.py --mapa D:/EHF    # druga mapa
   python3 tools/ehf_pdf.py --samo-statistika
   python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --porocilo   # evropsko prvenstvo
+  python3 tools/ehf_pdf.py --tekmovanje euro --krog "Final Tournament" --porocilo   # samo zaključni turnir
 
 Potrebuje samo Python 3 (brez dodatnih paketov) in dostop do:
 ehfcl.eurohandball.com (ali ehfeuro.eurohandball.com), statistics.eurohandball.com in res.ehf.eu.
@@ -120,6 +121,7 @@ def main():
     ap.add_argument('--tekmovanje', choices=sorted(TEKMOVANJA), default='cl', help='cl = Liga prvakinj (privzeto), euro = evropsko prvenstvo')
     ap.add_argument('--samo-statistika', action='store_true', help='brez zapisnikov tekem')
     ap.add_argument('--porocilo', action='store_true', help='prenesi še poročilo Match Team Statistics (statisticsUrl)')
+    ap.add_argument('--krog', help='samo tekme tega dela tekmovanja (npr. "Final Tournament"); privzeto vse')
     a = ap.parse_args()
     os.makedirs(a.mapa, exist_ok=True)
 
@@ -127,6 +129,8 @@ def main():
     BASE = TEKMOVANJA[a.tekmovanje][0]
     content_id, competition_id, season = current_season()
     matches = [m for m in all_matches(content_id, competition_id) if m['isFinished']]
+    if a.krog:
+        matches = [m for m in matches if m['comp']['round']['name'] == a.krog]
     print(f'Sezona {season}, odigranih tekem: {len(matches)}')
     index, new = [], 0
     for m in matches:
