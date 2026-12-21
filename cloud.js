@@ -90,7 +90,8 @@ function cloudOnGames(snap){
     const i=list.findIndex(x=>x.id===gid);
     // Prijavljen vnašalec obdrži svojo novejšo, še neposlano različico.
     if(i>=0&&cloudCanEdit(list[i])&&cloudUser&&(list[i].updatedAt||0)>d.updatedAt)return;
-    const g=Object.assign(JSON.parse(d.json),{updatedAt:d.updatedAt});
+    // Popravek imen (NAME_FIX): skrbnik popravljeno tekmo ob naslednjem pošiljanju shrani v skupno bazo.
+    const g=Object.assign(JSON.parse(fixNamesJson(d.json)),{updatedAt:d.updatedAt});
     if(i>=0)list[i]=g;else list.push(g);
     cloudSent[gid]=d.json;changed=true;
   });
@@ -100,8 +101,8 @@ function cloudOnGames(snap){
 }
 function cloudOnRosters(snap){
   let changed=false;
-  snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const t=ch.doc.id,d=ch.doc.data();if(!state.teams[t]&&isClubTeam(t))state.teams[t]={roster:{players:[],keepers:[]},games:[]};if(!state.teams[t]||cloudRosterSent[t]===d.json)return;cloudRosterSent[t]=d.json;state.teams[t].roster=JSON.parse(d.json);changed=true});
-  if(changed){cloudLocalSave();render()}
+  snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const t=ch.doc.id,d=ch.doc.data();if(!state.teams[t]&&isClubTeam(t))state.teams[t]={roster:{players:[],keepers:[]},games:[]};if(!state.teams[t]||cloudRosterSent[t]===d.json)return;cloudRosterSent[t]=d.json;state.teams[t].roster=fixRoster(JSON.parse(fixNamesJson(d.json)));changed=true});
+  if(changed){cloudLocalSave();render();cloudPush()}
 }
 
 // Povezava #tekma=<id> odpre tekmo (gledalci vidijo zapisnik brez urejanja).
