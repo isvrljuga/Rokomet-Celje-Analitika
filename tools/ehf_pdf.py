@@ -13,6 +13,7 @@ Uporaba:
   python3 tools/ehf_pdf.py --samo-statistika
   python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --porocilo   # evropsko prvenstvo
   python3 tools/ehf_pdf.py --tekmovanje euro --krog "Final Tournament" --porocilo   # samo zaključni turnir
+  python3 tools/ehf_pdf.py --tekmovanje euro --samo-statistika --brez-statistike --porocilo   # samo Swiss Timing
 
 Potrebuje samo Python 3 (brez dodatnih paketov) in dostop do:
 ehfcl.eurohandball.com (ali ehfeuro.eurohandball.com), statistics.eurohandball.com in res.ehf.eu.
@@ -120,6 +121,7 @@ def main():
     ap.add_argument('--mapa', default='ehf-pdf', help='kam shraniti PDF-je (privzeto ehf-pdf)')
     ap.add_argument('--tekmovanje', choices=sorted(TEKMOVANJA), default='cl', help='cl = Liga prvakinj (privzeto), euro = evropsko prvenstvo')
     ap.add_argument('--samo-statistika', action='store_true', help='brez zapisnikov tekem')
+    ap.add_argument('--brez-statistike', action='store_true', help='brez stare statistike (report-rshsa); za EURO zadošča poročilo Swiss Timing')
     ap.add_argument('--porocilo', action='store_true', help='prenesi še poročilo Match Team Statistics (statisticsUrl)')
     ap.add_argument('--krog', help='samo tekme tega dela tekmovanja (npr. "Final Tournament"); privzeto vse')
     a = ap.parse_args()
@@ -138,7 +140,7 @@ def main():
         date = m['venue']['date']['utc'][:10]
         home, guest = m['homeTeam']['team']['fullName'], m['guestTeam']['team']['fullName']
         base = f'{date}_{slug(home)}_vs_{slug(guest)}_{mid}'
-        files = {'statistika': (STAT_URL, f'{base}_statistika.pdf')}
+        files = {} if a.brez_statistike else {'statistika': (STAT_URL, f'{base}_statistika.pdf')}
         if not a.samo_statistika:
             files['zapisnik'] = (REPORT_URL, f'{base}_zapisnik.pdf')
         row = dict(sezona=season, matchID=mid, datum=date, domaci=home, gostje=guest, krog=m['comp']['round']['name'])
