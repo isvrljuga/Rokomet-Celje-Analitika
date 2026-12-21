@@ -154,7 +154,14 @@ def main():
                 if not url:
                     del row[kind]
                     continue
-            data = get(url.format(id=mid), binary=True)
+            try:
+                data = get(url.format(id=mid), binary=True)
+            except OSError as e:
+                # Strežnik EHF občasno vrača napako 500 (npr. stara statistika za EURO): datoteko preskočimo,
+                # da prenos ostalih tekem in poročil Swiss Timing teče naprej.
+                print(f'  ! {name}: {e}, preskočeno')
+                del row[kind]
+                continue
             if not data.startswith(b'%PDF'):
                 print(f'  ! {name}: odgovor ni PDF, preskočeno')
                 continue
