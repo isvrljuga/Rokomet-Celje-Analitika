@@ -255,15 +255,16 @@ def main():
         pdf = st if st and os.path.exists(st) else os.path.join(folder, m.get('statistika', ''))
         if not os.path.exists(pdf):
             continue
+        name = os.path.basename(pdf)
         try:
             h, a = ehf_st.parse_match(pdf) if pdf == st else parse_match(pdf)
             used_st += pdf == st
         except Exception as e:  # noqa: BLE001 - ena pokvarjena datoteka ne sme ustaviti vsega
-            bad.append(f"{m['statistika']}: {e}")
+            bad.append(f"{name}: {e}")
             continue
         for side, other, me, opp in ((h, a, m['domaci'], m['gostje']), (a, h, m['gostje'], m['domaci'])):
             if 'players' not in side or side.get('goals') is None:
-                bad.append(f"{m['statistika']}: {me} brez seštevka igralk")
+                bad.append(f"{name}: {me} brez seštevka igralk")
                 continue
             rows.append(dict(matchID=m['matchID'], date=m['datum'], round=m.get('krog'), team=me, opponent=opp,
                              home=me == m['domaci'], **side))
