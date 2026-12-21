@@ -10,13 +10,13 @@ const TYPES = {
   gain:[['DA','Aktivno dobljena'],['DN','Neaktivno dobljena']]
 };
 const SEEDS = {
-  members:{players:['Lara Kolobarič','Zala Petek','Sarah Pilih Derča','Ella Podergajs','Lenja Ripnak','Alja Vrček','Ajla Mehulić','Vita Sečki','Zoja Verbovšek','Tinkara Korošec','Ela Adamič','Lina Kolobarič','Zala Kuri','Pia Kljun','Lana Švrljuga','Kaja Krebs','Larissa Zukič','Lana Kačičnik','Tiana Novak','Tia Kavalar'],keepers:['Nika Kuri','Zoja Brglez']},
+  members:{players:['Lara Kolobarič','Zala Petek','Sarah Pilih Derča','Ella Podergajs','Lenja Ripnak','Alja Vrček','Ajla Mehulić','Vita Sečki','Zoja Verbovšek','Tinkara Korošec','Ela Adamič','Lina Kolobarič','Zala Kuri','Pia Kljun','Lana Švrljuga','Kaja Krebs','Larissa Zukić','Lana Kačičnik','Tiana Novak','Tia Kavalar'],keepers:['Nika Kuri','Zoja Brglez']},
   juniors:{players:['Zala Petek','Sarah Pilih Derča','Lenja Ripnak','Ajla Mehulić','Vita Sečki','Zoja Verbovšek','Tinkara Korošec','Lina Kolobarič','Zala Kuri','Pia Kljun','Lana Švrljuga','Teja Jereb','Zoja Jurak','Brina Mernik','Larissa Zukić','Tiana Novak','Tia Kavalar'],keepers:['Nika Kuri','Zoja Brglez']}
 };
 SEEDS.cadets={players:['Teja Jereb','Taja Lešnik','Alina Novak','Eva Gobec','Zoja Jurak','Neli Reher','Neja Šlogar','Sofija Čelan','Pia Vrečer','Zoja Rea Privšek','Lina Kristavčnik','Brina Mernik','Mia Kostić','Oriana Rozoničnik','Eva Pavlič Novak','Tia Topličanec'],keepers:['Zoja Brglez','Kaja Vrbančič']};
 // Poenotena imena (stari zapis -> pravilni). Popravek velja za tekme, sezname igralk in podatke v napravi;
 // skrbnik ob prijavi popravljene tekme in sezname shrani nazaj v skupno bazo.
-const NAME_FIX={'Zoya Brglez':'Zoja Brglez','Kaja Vrbačič':'Kaja Vrbančič'};
+const NAME_FIX={'Zoya Brglez':'Zoja Brglez','Kaja Vrbačič':'Kaja Vrbančič','Larissa Zukič':'Larissa Zukić'};
 function fixNamesJson(j){if(typeof j!=='string')return j;for(const [a,b] of Object.entries(NAME_FIX))j=j.split(JSON.stringify(a)).join(JSON.stringify(b));return j}
 function fixRoster(r){if(r)for(const k of ['players','keepers'])if(Array.isArray(r[k]))r[k]=[...new Set(r[k])];return r}
 SEEDS.other={players:[],keepers:[]};
@@ -7148,7 +7148,7 @@ const EXCEL_IMPORT = {
                   ]
                 },
                 {
-                  "person": "Larissa Zukič",
+                  "person": "Larissa Zukić",
                   "code": "POA",
                   "quarters": [
                     0,
@@ -7158,7 +7158,7 @@ const EXCEL_IMPORT = {
                   ]
                 },
                 {
-                  "person": "Larissa Zukič",
+                  "person": "Larissa Zukić",
                   "code": "PON",
                   "quarters": [
                     0,
@@ -7388,7 +7388,7 @@ const EXCEL_IMPORT = {
                 "Ajla Mehulić": 19,
                 "Zala Kuri": 45.5,
                 "Pia Kljun": 4,
-                "Larissa Zukič": 10
+                "Larissa Zukić": 10
               },
               "opponents": [
                 {
@@ -7758,7 +7758,7 @@ const EXCEL_IMPORT = {
                   "blame": 0,
                   "sevenDrawn": 0
                 },
-                "Larissa Zukič": {
+                "Larissa Zukić": {
                   "index": 0.5,
                   "goal": 0,
                   "sevenGoal": 0,
@@ -8215,7 +8215,7 @@ const EXCEL_IMPORT = {
                   ]
                 },
                 {
-                  "person": "Larissa Zukič",
+                  "person": "Larissa Zukić",
                   "code": "POA",
                   "quarters": [
                     0,
@@ -8225,7 +8225,7 @@ const EXCEL_IMPORT = {
                   ]
                 },
                 {
-                  "person": "Larissa Zukič",
+                  "person": "Larissa Zukić",
                   "code": "PON",
                   "quarters": [
                     0,
@@ -8455,7 +8455,7 @@ const EXCEL_IMPORT = {
                 "Ajla Mehulić": 19,
                 "Zala Kuri": 45.5,
                 "Pia Kljun": 4,
-                "Larissa Zukič": 10
+                "Larissa Zukić": 10
               },
               "opponents": [
                 {
@@ -8628,7 +8628,7 @@ const EXCEL_IMPORT = {
                   1.6,
                   1.6
                 ],
-                "Larissa Zukič": [
+                "Larissa Zukić": [
                   0.0,
                   0.0,
                   0.4,
@@ -8657,7 +8657,7 @@ const EXCEL_IMPORT = {
           "Ella Podergajs",
           "Kaja Krebs",
           "Lara Kolobarič",
-          "Larissa Zukič",
+          "Larissa Zukić",
           "Lenja Ripnak",
           "Lina Kolobarič",
           "Pia Kljun",
