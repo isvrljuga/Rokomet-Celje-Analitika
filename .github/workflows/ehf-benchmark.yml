@@ -50,7 +50,7 @@ jobs:
 
       - name: Prenos in benchmark EURO
         run: |
-          python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --samo-statistika --porocilo --krog "Final Tournament"
+          python3 tools/ehf_pdf.py --tekmovanje euro --mapa ehf-euro-pdf --samo-statistika --brez-statistike --porocilo --krog "Final Tournament"
           python3 tools/ehf_stat.py ehf-euro-pdf ehf-euro-benchmark.json --krog "Final Tournament" --ime "EHF EURO Women"
 
       - name: Shrani v repozitorij
