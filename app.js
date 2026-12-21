@@ -13,7 +13,12 @@ const SEEDS = {
   members:{players:['Lara Kolobarič','Zala Petek','Sarah Pilih Derča','Ella Podergajs','Lenja Ripnak','Alja Vrček','Ajla Mehulić','Vita Sečki','Zoja Verbovšek','Tinkara Korošec','Ela Adamič','Lina Kolobarič','Zala Kuri','Pia Kljun','Lana Švrljuga','Kaja Krebs','Larissa Zukič','Lana Kačičnik','Tiana Novak','Tia Kavalar'],keepers:['Nika Kuri','Zoja Brglez']},
   juniors:{players:['Zala Petek','Sarah Pilih Derča','Lenja Ripnak','Ajla Mehulić','Vita Sečki','Zoja Verbovšek','Tinkara Korošec','Lina Kolobarič','Zala Kuri','Pia Kljun','Lana Švrljuga','Teja Jereb','Zoja Jurak','Brina Mernik','Larissa Zukić','Tiana Novak','Tia Kavalar'],keepers:['Nika Kuri','Zoja Brglez']}
 };
-SEEDS.cadets={players:['Teja Jereb','Taja Lešnik','Alina Novak','Eva Gobec','Zoja Jurak','Neli Reher','Neja Šlogar','Sofija Čelan','Pia Vrečer','Zoja Rea Privšek','Lina Kristavčnik','Brina Mernik','Mia Kostić','Oriana Rozoničnik','Eva Pavlič Novak','Tia Topličanec'],keepers:['Zoya Brglez','Kaja Vrbančič']};
+SEEDS.cadets={players:['Teja Jereb','Taja Lešnik','Alina Novak','Eva Gobec','Zoja Jurak','Neli Reher','Neja Šlogar','Sofija Čelan','Pia Vrečer','Zoja Rea Privšek','Lina Kristavčnik','Brina Mernik','Mia Kostić','Oriana Rozoničnik','Eva Pavlič Novak','Tia Topličanec'],keepers:['Zoja Brglez','Kaja Vrbančič']};
+// Poenotena imena (stari zapis -> pravilni). Popravek velja za tekme, sezname igralk in podatke v napravi;
+// skrbnik ob prijavi popravljene tekme in sezname shrani nazaj v skupno bazo.
+const NAME_FIX={'Zoya Brglez':'Zoja Brglez','Kaja Vrbačič':'Kaja Vrbančič'};
+function fixNamesJson(j){if(typeof j!=='string')return j;for(const [a,b] of Object.entries(NAME_FIX))j=j.split(JSON.stringify(a)).join(JSON.stringify(b));return j}
+function fixRoster(r){if(r)for(const k of ['players','keepers'])if(Array.isArray(r[k]))r[k]=[...new Set(r[k])];return r}
 SEEDS.other={players:[],keepers:[]};
 const TEAM_LABELS={members:'Članice',juniors:'Mladinke',cadets:'Kadetinje',other:'Ostalo'};
 // Seznam igralk osnovnih ekip ureja samo skrbnik; zavihke klubov (club-…) dodaja skrbnik, igralke v njih vsi.
@@ -29,8 +34,9 @@ function applyCustomTeams(list){
 const blank=()=>({teams:Object.fromEntries(Object.keys(SEEDS).map(t=>[t,{roster:structuredClone(SEEDS[t]),games:[]}]))});
 // Dopolni ekipe, ki jih starejši podatki (ali varnostne kopije) še nimajo.
 function ensureTeams(){state.teams=state.teams||{};for(const t of Object.keys(SEEDS))if(!state.teams[t])state.teams[t]={roster:structuredClone(SEEDS[t]),games:[]};for(const x of state.customTeams||[]){TEAM_LABELS[x.id]=x.label;if(!state.teams[x.id])state.teams[x.id]={roster:{players:[],keepers:[]},games:[]}}}
-let state; try{state=JSON.parse(localStorage.getItem(KEY))||blank()}catch{state=blank()}
+let state; try{state=JSON.parse(fixNamesJson(localStorage.getItem(KEY)))||blank()}catch{state=blank()}
 ensureTeams();
+for(const t of Object.keys(state.teams))fixRoster(state.teams[t].roster);
 let team='members', view='matches', gameId=null, actionKind='shot', qFilter=0, deferredPrompt=null;
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function db(){return state.teams[team]}
